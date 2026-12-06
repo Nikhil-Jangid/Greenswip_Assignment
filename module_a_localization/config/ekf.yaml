@@ -1,0 +1,54 @@
+# Fixed EKF configuration for Module A (robot_localization, ROS 2 Jazzy).
+# Derived from Resources/Greenswip_autonomy_sprint/ekf_buggy.yaml.
+# Each change was made and measured one at a time; see DEBUG_LOG.md, section 3 (A.4–A.8).
+#
+# The remaining fix (the missing base_link -> imu_link transform, A.4) is in the launch file.
+
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0
+
+    # A.5: was 0.01. The 30 Hz loop runs faster than the 20 Hz sensors, so about
+    # one cycle in three has no new data. A timeout of one cycle (1/frequency,
+    # the package default) makes the filter predict forward in those cycles and
+    # keep a steady 30 Hz output. Longer values (e.g. 0.1) made the output drop
+    # to the 20 Hz sensor rate with uneven 33/67 ms gaps.
+    sensor_timeout: 0.0333
+
+    two_d_mode: true
+    publish_tf: true
+
+    # A.7: was missing (defaults to false). Without it the /diagnostics
+    # "odometry/filtered topic status" never counts messages and reports
+    # ERROR "No events recorded."; it also enables the filter health report.
+    print_diagnostics: true
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+
+    # Wheel odometry (mock_sensors.py, 20 Hz)
+    #               x      y      z
+    #               roll   pitch  yaw
+    #               vx     vy     vz
+    #               vroll  vpitch vyaw
+    #               ax     ay     az
+    odom0: /wheel/odom
+    odom0_config: [true,  true,  false,
+                   false, false, false,   # A.6: yaw no longer fused. The odometry reports a
+                                          # constant yaw of 0° (identity quaternion) while
+                                          # the robot turns, which pinned the EKF yaw at 0°.
+                   true,  true,  false,
+                   false, false, true,
+                   false, false, false]
+
+    # IMU (mock_sensors.py, 20 Hz, frame imu_link)
+    imu0: /imu/data
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]    # A.8: forward acceleration no longer fused. The IMU
+                                          # reports a constant +0.02 m/s² while the robot moves
+                                          # at a constant 0.4 m/s; it biased the speed estimate.

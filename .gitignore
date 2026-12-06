@@ -1,0 +1,17 @@
+# Company-provided brief (contains company details) — not for redistribution
+*.pdf
+
+# Local tooling / editor state
+.remember/
+.claude/
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# ROS 2 build artefacts
+build/
+install/
+log/
